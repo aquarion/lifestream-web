@@ -38,7 +38,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version-file: .php-version
           tools: composer:v2
           extensions: opentelemetry
 
@@ -112,6 +112,17 @@ jobs:
           labels: |
             org.opencontainers.image.description=${{ github.event_name == 'pull_request' && format('Staging build for PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.html_url) || format('Production build {0}', inputs.tag || github.ref_name) }}
 
+      - name: Resolve PHP version
+        id: php
+        run: |
+          set -euo pipefail
+          PHP_VERSION=$(tr -d '[:space:]' < .php-version)
+          if [ -z "$PHP_VERSION" ]; then
+            echo "::error::Could not determine the PHP version from .php-version"
+            exit 1
+          fi
+          echo "version=${PHP_VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -126,6 +137,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
+            PHP_VERSION=${{ steps.php.outputs.version }}
             APP_NAME=${{ env.APP_NAME }}
             APP_VERSION=${{ inputs.tag || github.ref_name }}
             APP_PR_NUMBER=${{ github.event.pull_request.number }}
