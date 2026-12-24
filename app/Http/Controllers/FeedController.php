@@ -6,6 +6,7 @@ use App\Services\LifestreamApi;
 use App\Services\LifestreamApiException;
 use App\Support\FeedPeriod;
 use App\Support\LocationIcon;
+use App\Support\SteamImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -149,9 +150,9 @@ class FeedController extends Controller
 
     /**
      * Shape an API entry for the frontend: empty strings rather than nulls for
-     * url/image, off-site images proxied, and art.istic.net images on HTTPS
-     * (older rows store http:// URLs, which the page would load as mixed
-     * content).
+     * url/image, off-site images proxied (Steam's from their current host), and
+     * art.istic.net images on HTTPS (older rows store http:// URLs, which the
+     * page would load as mixed content).
      *
      * @param  array<string, mixed>  $entry
      * @return array<string, mixed>
@@ -165,7 +166,7 @@ class FeedController extends Controller
         if ($entry['image'] !== '') {
             $entry['image'] = parse_url((string) $entry['image'], PHP_URL_HOST) === 'art.istic.net'
                 ? (string) preg_replace('#^http://#', 'https://', (string) $entry['image'])
-                : self::IMAGE_PROXY.urlencode((string) $entry['image']);
+                : self::IMAGE_PROXY.urlencode(SteamImage::url((string) $entry['image']));
         }
 
         return $entry;
