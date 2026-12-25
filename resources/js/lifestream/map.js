@@ -1,7 +1,8 @@
 // Location maps: the heatmap tile in the feed and the /maps and /today pages.
 
-import L from './leaflet.js';
-import 'leaflet.heat';
+import L from 'leaflet';
+import { HeatLayer } from 'leaflet.heat';
+import 'leaflet/dist/leaflet.css';
 
 const MAPBOX_TOKEN = 'pk.eyJ1IjoiYXF1YXJpb24iLCJhIjoiQzRoeUpwZyJ9.gIhABGtR7UMR-LZUJGRW0A';
 
@@ -52,7 +53,7 @@ export function drawLocations(container, locations, { baseLayer, baseLayers, rad
         heatData.push([point.lat, point.long, pointWeight]);
     }
 
-    const heatmap = L.heatLayer(heatData, { radius, blur: radius, maxZoom: 14 }).addTo(map);
+    const heatmap = new HeatLayer(heatData, { radius, blur: radius, maxZoom: 14 }).addTo(map);
     const markerLayer = L.featureGroup(markers).addTo(map);
 
     if (baseLayers) {

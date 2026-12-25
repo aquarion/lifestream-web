@@ -183,6 +183,34 @@ it('proxies off-site images', function () {
         ->and($response->json('items.2.image'))->toBe('');
 });
 
+it('loads Steam app images from where Steam now hosts them', function (string $stored, string $expected) {
+    Http::fake([
+        'lifestream.test/v1/entries*' => Http::response(apiPage([apiEntry(['image' => $stored])], 1)),
+        'lifestream.test/v1/locations/heatmap*' => Http::response([]),
+    ]);
+
+    postJson('/feed', ['path' => '/2019'])
+        ->assertOk()
+        ->assertJsonPath('items.0.image', 'https://art.istic.net/lifestreamprox/?url='.urlencode($expected));
+})->with([
+    'current API host' => [
+        'https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/2742710/abc.jpg',
+        'https://shared.akamai.steamstatic.com/community_assets/images/apps/2742710/abc.jpg',
+    ],
+    'older API host' => [
+        'http://media.steampowered.com/steamcommunity/public/images/apps/440/abc.jpg',
+        'https://shared.akamai.steamstatic.com/community_assets/images/apps/440/abc.jpg',
+    ],
+    'non-app Steam image' => [
+        'https://steamcdn-a.akamaihd.net/steamcommunity/public/images/badges/1/abc.png',
+        'https://steamcdn-a.akamaihd.net/steamcommunity/public/images/badges/1/abc.png',
+    ],
+    'same path on another host' => [
+        'https://example.com/steamcommunity/public/images/apps/440/abc.jpg',
+        'https://example.com/steamcommunity/public/images/apps/440/abc.jpg',
+    ],
+]);
+
 it('shows xkcd for the future without calling the API', function () {
     postJson('/feed', ['path' => '/2099'])
         ->assertOk()
